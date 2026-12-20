@@ -1,0 +1,43 @@
+{
+  "name": "secmgr",
+  "version": "0.0.0",
+  "description": "The open source secret manager for teams.",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://secmgr.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/secmgr/cli.git"
+  },
+  "bugs": "https://github.com/secmgr/cli/issues",
+  "keywords": [
+    "secrets",
+    "env",
+    "dotenv",
+    "secret-manager",
+    "cli"
+  ],
+  "bin": {
+    "secmgr": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json && node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test \"dist/**/*.test.js\"",
+    "lint": "biome check .",
+    "format": "biome check --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@types/node": "26.6.3",
+    "typescript": "6.0.3"
+  }
+}
