@@ -8,6 +8,12 @@ import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+// Keep only what a shell needs to find programs, so the developer's own SECMGR_* never leaks in.
+const baseEnv = Object.fromEntries(
+  ["PATH", "Path", "PATHEXT", "SystemRoot", "ComSpec", "TEMP", "TMP"].flatMap((k) =>
+    process.env[k] ? [[k, process.env[k]!]] : [],
+  ),
+);
 const bin = path.join(path.dirname(fileURLToPath(import.meta.url)), "index.js");
 const SESSION = "session-token";
 const TOKEN = "smg_live_test";
@@ -102,7 +108,7 @@ describe("commands against a stub API", () => {
       execFile(
         process.execPath,
         [bin, ...args],
-        { cwd, env: { PATH: process.env.PATH, XDG_CONFIG_HOME: home, SECMGR_HOST: host, ...env } },
+        { cwd, env: { ...baseEnv, XDG_CONFIG_HOME: home, SECMGR_HOST: host, ...env } },
         (error, stdout, stderr) => resolve({ code: error ? Number(error.code) : 0, stdout, stderr }),
       );
     });
@@ -202,7 +208,22 @@ describe("commands against a stub API", () => {
 
   test("run needs -- before the command and reports a missing command", async () => {
     assert.equal((await cli(["run", "node"])).code, 2);
-    assert.equal((await cli(["run", "--", "definitely-not-a-command"])).code, 127);
+    // cmd.exe reports an unknown command with exit code 1 instead of 127.
+    const missing = await cli(["run", "--", "definitely-not-a-command"]);
+    assert.equal(missing.code, process.platform === "win32" ? 1 : 127);
+  });
+
+  test("run passes awkward arguments through unchanged", async () => {
+    const awkward = ["a b", 'say "hi"', "x&y|z", "(paren)", "semi;colon", "back\\slash\\"];
+    const { stdout } = await cli([
+      "run",
+      "--",
+      "node",
+      "-e",
+      "console.log(JSON.stringify(process.argv.slice(1)))",
+      ...awkward,
+    ]);
+    assert.deepEqual(JSON.parse(stdout), awkward);
   });
 
   test("a bad .secmgr says how to fix it", async () => {

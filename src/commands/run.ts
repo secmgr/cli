@@ -1,7 +1,7 @@
-import { spawn } from "node:child_process";
 import { parseArgs } from "node:util";
 import { fetchSecrets, target } from "../api.js";
 import { CliError, err } from "../output.js";
+import { spawnCommand } from "../spawn-command.js";
 
 const FORWARDED = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 
@@ -17,11 +17,7 @@ export async function run(args: string[]) {
   err(`Injected ${count} ${count === 1 ? "secret" : "secrets"} from ${secrets.project}/${secrets.environment}`);
 
   // secmgr values win over the shell's, so the environment you picked is the one the process sees.
-  const child = spawn(cmd!, cmdArgs, {
-    stdio: "inherit",
-    env: { ...process.env, ...secrets.values },
-    shell: process.platform === "win32",
-  });
+  const child = spawnCommand(cmd!, cmdArgs, { stdio: "inherit", env: { ...process.env, ...secrets.values } });
   // The terminal already sends Ctrl-C to the whole process group; forward the rest and stay alive until the child exits.
   const forward = (signal: NodeJS.Signals) => child.kill(signal);
   for (const signal of FORWARDED) process.on(signal, forward);
